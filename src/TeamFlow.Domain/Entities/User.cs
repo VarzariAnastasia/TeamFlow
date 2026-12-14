@@ -1,45 +1,52 @@
-﻿using TeamFlow.Domain.Exceptions;
+﻿using System.ComponentModel.DataAnnotations;
+using TeamFlow.Domain.Exceptions;
 
 namespace TeamFlow.Domain.Entities
 {
    public class User
    {
-      public const int NameMaxLength = 200;
+      public const int NameMaxLength = 100;
       public const int EmailMaxLength = 256;
 
+      private static readonly EmailAddressAttribute EmailFormat = new();
+
       public Guid Id { get; private set; }
-      public string Name { get; private set; }
+      public string FirstName { get; private set; }
+      public string LastName { get; private set; }
       public string Email { get; private set; }
       public Enums.UserRole Role { get; private set; }
       public bool IsActive { get; private set; }
       public DateTime CreatedAt { get; private set; }
 
-      public User(string name, string email, Enums.UserRole role, DateTime now)
+      public string FullName => $"{FirstName} {LastName}";
+
+      public User(string firstName, string lastName, string email, Enums.UserRole role, DateTime now)
       {
          Id = Guid.NewGuid();
-         Name = ValidateName(name);
+         FirstName = ValidateName(firstName, "First name");
+         LastName = ValidateName(lastName, "Last name");
          Email = ValidateEmail(email);
          Role = role;
          IsActive = true;
          CreatedAt = now;
       }
 
-      private string ValidateName(string name)
+      private static string ValidateName(string name, string fieldName)
       {
          var trimmedName = name?.Trim();
 
          if (string.IsNullOrWhiteSpace(trimmedName))
          {
-            throw new BusinessRuleException("User name cannot be empty.");
+            throw new BusinessRuleException($"{fieldName} cannot be empty.");
          }
          if (trimmedName.Length > NameMaxLength)
          {
-            throw new BusinessRuleException($"User name cannot exceed {NameMaxLength} characters.");
+            throw new BusinessRuleException($"{fieldName} cannot exceed {NameMaxLength} characters.");
          }
          return trimmedName;
       }
 
-      private string ValidateEmail(string email)
+      private static string ValidateEmail(string email)
       {
          var trimmedEmail = email?.Trim();
          if (string.IsNullOrWhiteSpace(trimmedEmail))
@@ -49,6 +56,10 @@ namespace TeamFlow.Domain.Entities
          if (trimmedEmail.Length > EmailMaxLength)
          {
             throw new BusinessRuleException($"User email cannot exceed {EmailMaxLength} characters.");
+         }
+         if (!EmailFormat.IsValid(trimmedEmail))
+         {
+            throw new BusinessRuleException("User email is not a valid email address.");
          }
 
          return trimmedEmail.ToLowerInvariant();
@@ -64,18 +75,19 @@ namespace TeamFlow.Domain.Entities
       }
 
       public void DeactivateUser()
-      { 
-         if(!IsActive)
+      {
+         if (!IsActive)
          {
             return;
          }
 
          IsActive = false;
       }
-     
-      public void UpdateUser(string name, string email, Enums.UserRole role)
+
+      public void UpdateUser(string firstName, string lastName, string email, Enums.UserRole role)
       {
-         Name = ValidateName(name);
+         FirstName = ValidateName(firstName, "First name");
+         LastName = ValidateName(lastName, "Last name");
          Email = ValidateEmail(email);
          Role = role;
       }

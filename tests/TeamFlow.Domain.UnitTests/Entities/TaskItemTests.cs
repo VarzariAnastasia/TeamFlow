@@ -192,11 +192,27 @@ namespace TeamFlow.Domain.UnitTests.Entities
       public void ChangeStatus_DoneToDone_KeepsOriginalCompletedAt()   // BR-T8
       {
          var task = CreateTask();
-         SetStatus(task, TaskItemStatus.Done, Now);
+         var completedAt = Now.AddMinutes(30);
+         SetStatus(task, TaskItemStatus.Done, completedAt);
 
          SetStatus(task, TaskItemStatus.Done, Now.AddHours(1));
 
-         Assert.Equal(Now, task.CompletedAt);
+         Assert.Equal(completedAt, task.CompletedAt);
+         Assert.Equal(completedAt, task.UpdatedAt);
+      }
+
+      [Fact]
+      public void ChangeStatus_ToCurrentStatus_DoesNothing()   // BR-T8
+      {
+         var task = CreateTask();
+         var changedAt = Now.AddMinutes(30);
+         SetStatus(task, TaskItemStatus.InReview, changedAt);
+
+         SetStatus(task, TaskItemStatus.InReview, Now.AddHours(1));
+
+         Assert.Equal(TaskItemStatus.InReview, task.Status);
+         Assert.Null(task.CompletedAt);
+         Assert.Equal(changedAt, task.UpdatedAt);
       }
 
       [Fact]

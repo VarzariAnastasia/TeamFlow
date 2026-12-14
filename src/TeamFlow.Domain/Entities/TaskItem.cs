@@ -54,21 +54,6 @@ namespace TeamFlow.Domain.Entities
          UpdatedAt = now;
       }
 
-      private void ValidateStatusTransition(Enums.TaskItemStatus newStatus, DateTime now)
-      {
-         if (Status == newStatus)
-            return;
-
-         if (Status == Enums.TaskItemStatus.Done && newStatus != Enums.TaskItemStatus.Done)
-         {
-            CompletedAt = null;
-         }
-         if (newStatus == Enums.TaskItemStatus.Done && Status != Enums.TaskItemStatus.Done)
-         {
-            CompletedAt = now;
-         }
-      }
-
       private string ValidateTitle(string title)
       {
          var trimmedTitle = title?.Trim();
@@ -115,13 +100,14 @@ namespace TeamFlow.Domain.Entities
          UpdatedAt = now;
       }
 
-      public bool IsOverdue(DateTime? now)
+      public bool IsOverdue(DateTime now)
       {
-         if(!DueDate.HasValue || !now.HasValue)
+         if (!DueDate.HasValue || Status == Enums.TaskItemStatus.Done)
          {
             return false;
          }
-         return DueDate < DateOnly.FromDateTime(now.Value) && Status != Enums.TaskItemStatus.Done;
+
+         return DueDate.Value < DateOnly.FromDateTime(now);
       }
 
       private void EnsureNotArchived()
@@ -133,7 +119,12 @@ namespace TeamFlow.Domain.Entities
       public void ChangeStatus(Enums.TaskItemStatus newStatus, DateTime now)
       {
          EnsureNotArchived();
-         ValidateStatusTransition(newStatus, now);
+         if (Status == newStatus)
+         {
+            return;
+         }
+
+         CompletedAt = newStatus == Enums.TaskItemStatus.Done ? now : null;
          Status = newStatus;
          UpdatedAt = now;
       }

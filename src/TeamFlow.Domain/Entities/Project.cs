@@ -63,6 +63,39 @@ namespace TeamFlow.Domain.Entities
          return endDate;
       }
 
+      /// <summary>
+      /// BR-P14. Done tasks divided by all non-archived tasks, rounded down.
+      /// A project with no non-archived tasks is 0%.
+      /// </summary>
+      public static int CompletionPercentage(int doneTaskCount, int nonArchivedTaskCount)
+      {
+         if (doneTaskCount < 0 || nonArchivedTaskCount < 0)
+         {
+            throw new BusinessRuleException("Task counts cannot be negative.");
+         }
+         if (doneTaskCount > nonArchivedTaskCount)
+         {
+            throw new BusinessRuleException("Done tasks cannot exceed non-archived tasks.");
+         }
+         if (nonArchivedTaskCount == 0)
+         {
+            return 0;
+         }
+
+         return (int)((long)doneTaskCount * 100 / nonArchivedTaskCount);
+      }
+
+      /// <summary>
+      /// BR-P7, BR-P8. Archived projects are read-only and cannot receive new tasks.
+      /// </summary>
+      public void EnsureMutable()
+      {
+         if (Status == Enums.ProjectStatus.Archived)
+         {
+            throw new BusinessRuleException("An archived project is read-only.");
+         }
+      }
+
       public void Archive(DateTime now)
       {
          if (Status == Enums.ProjectStatus.Archived)
@@ -100,12 +133,6 @@ namespace TeamFlow.Domain.Entities
          UpdatedAt = now;
       }
 
-      private void EnsureNotArchived()
-      {
-         if (Status == Enums.ProjectStatus.Archived)
-         {
-            throw new BusinessRuleException("Cannot perform this operation on Archived projects.");
-         }
-      }
+      private void EnsureNotArchived() => EnsureMutable();
    }
 }

@@ -244,6 +244,43 @@ namespace TeamFlow.Domain.UnitTests.Entities
       }
 
       [Fact]
+      public void EnsureMutable_WhenArchived_Throws()   // BR-P7, BR-P8
+      {
+         var project = CreateArchivedProject();
+
+         Assert.Throws<BusinessRuleException>(() => project.EnsureMutable());
+      }
+
+      [Fact]
+      public void EnsureMutable_WhenActive_DoesNotThrow()   // BR-P7
+      {
+         var project = CreateProject();
+         project.ChangeStatus(ProjectStatus.Active, Now);
+
+         project.EnsureMutable();
+
+         Assert.Equal(ProjectStatus.Active, project.Status);
+      }
+
+      [Theory]
+      [InlineData(0, 0, 0)]
+      [InlineData(0, 10, 0)]
+      [InlineData(15, 20, 75)]
+      [InlineData(1, 3, 33)]
+      [InlineData(2, 3, 66)]
+      [InlineData(20, 20, 100)]
+      public void CompletionPercentage_RoundsDown(int done, int total, int expected)   // BR-P14
+      {
+         Assert.Equal(expected, Project.CompletionPercentage(done, total));
+      }
+
+      [Fact]
+      public void CompletionPercentage_WhenDoneExceedsTotal_Throws()   // BR-P14
+      {
+         Assert.Throws<BusinessRuleException>(() => Project.CompletionPercentage(5, 4));
+      }
+
+      [Fact]
       public void Update_WhenArchived_Throws()   // BR-P7
       {
          var project = CreateArchivedProject();
