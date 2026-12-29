@@ -14,6 +14,16 @@ namespace TeamFlow.Application.Exceptions
          => new(new Dictionary<string, string[]> { [field] = [message] });
    }
 
+   /// <summary>
+   /// AC-6.1.2. The message is always the same, so it never reveals what was wrong.
+   /// </summary>
+   public sealed class InvalidCredentialsException : Exception
+   {
+      public InvalidCredentialsException() : base("The email or password is incorrect.")
+      {
+      }
+   }
+
    public sealed class ForbiddenException : Exception
    {
       public ForbiddenException(string message) : base(message)

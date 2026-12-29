@@ -1,10 +1,12 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/TeamFlow.Api/TeamFlow.Api.csproj" />
     <Project Path="src/TeamFlow.Application/TeamFlow.Application.csproj" />
     <Project Path="src/TeamFlow.Domain/TeamFlow.Domain.csproj" />
     <Project Path="src/TeamFlow.Infrastructure/TeamFlow.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/TeamFlow.Api.IntegrationTests/TeamFlow.Api.IntegrationTests.csproj" />
     <Project Path="tests/TeamFlow.Application.UnitTests/TeamFlow.Application.UnitTests.csproj" />
     <Project Path="tests/TeamFlow.Domain.UnitTests/TeamFlow.Domain.UnitTests.csproj" />
     <Project Path="tests/TeamFlow.Infrastructure.IntegrationTests/TeamFlow.Infrastructure.IntegrationTests.csproj" />

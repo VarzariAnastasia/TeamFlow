@@ -14,7 +14,7 @@ namespace TeamFlow.Application.Projects
       string? Description,
       DateTime? StartDate,
       DateTime? EndDate,
-      ProjectStatus Status);
+      ProjectStatus? Status);
 
    public sealed record ProjectDto(
       Guid Id,

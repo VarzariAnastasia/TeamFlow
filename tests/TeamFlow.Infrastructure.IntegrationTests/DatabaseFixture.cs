@@ -14,6 +14,7 @@ namespace TeamFlow.Infrastructure.IntegrationTests
          @"Server=(localdb)\MSSQLLocalDB;Database=TeamFlow_IntegrationTests;Trusted_Connection=True";
 
       private readonly ServiceProvider _provider = new ServiceCollection()
+         .AddSingleton(TimeProvider.System)
          .AddInfrastructure(ConnectionString)
          .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
 

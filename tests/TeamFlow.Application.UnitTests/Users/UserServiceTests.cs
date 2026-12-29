@@ -11,12 +11,15 @@ namespace TeamFlow.Application.UnitTests.Users
    {
       private static readonly DateTime Now = new(2026, 11, 23, 10, 0, 0, DateTimeKind.Utc);
 
+      private const string Password = "initial-password";
+
       private readonly InMemoryUserRepository _repository = new();
+      private readonly InMemoryUserCredentials _credentials = new();
       private readonly UserService _service;
 
       public UserServiceTests()
       {
-         _service = new UserService(_repository, new FixedClock(Now));
+         _service = new UserService(_repository, _credentials, new FixedClock(Now));
       }
 
       [Fact]
@@ -24,7 +27,7 @@ namespace TeamFlow.Application.UnitTests.Users
       {
          var created = await _service.CreateAsync(
             Admin(),
-            new CreateUserCommand("  Ana  ", " Popescu ", "  Ana@Example.COM ", UserRole.Employee));
+            new CreateUserCommand("  Ana  ", " Popescu ", "  Ana@Example.COM ", UserRole.Employee, Password));
 
          Assert.Equal("Ana", created.FirstName);
          Assert.Equal("Popescu", created.LastName);
@@ -44,9 +47,45 @@ namespace TeamFlow.Application.UnitTests.Users
          await AddUser(email: "ana@example.com");
 
          var exception = await Assert.ThrowsAsync<FieldValidationException>(() =>
-            _service.CreateAsync(Admin(), new CreateUserCommand("Ana", "Popescu", " ANA@Example.com ", UserRole.Employee)));
+            _service.CreateAsync(Admin(), new CreateUserCommand("Ana", "Popescu", " ANA@Example.com ", UserRole.Employee, Password)));
 
          Assert.Equal("A user with this email already exists.", exception.Errors["Email"].Single());
+      }
+
+      [Fact]
+      public async Task Create_StoresTheInitialPassword()   // US-1.1: "so that employees can sign in"
+      {
+         var created = await _service.CreateAsync(
+            Admin(),
+            new CreateUserCommand("Ana", "Popescu", "ana@example.com", UserRole.Employee, Password));
+
+         Assert.True(await _credentials.VerifyAsync(created.Id, Password));
+      }
+
+      [Theory]
+      [InlineData(null)]
+      [InlineData("        ")]
+      [InlineData("1234567")]
+      public async Task Create_WithMissingOrShortPassword_FailsOnPassword(string? password)
+      {
+         var exception = await Assert.ThrowsAsync<FieldValidationException>(() =>
+            _service.CreateAsync(Admin(), new CreateUserCommand("Ana", "Popescu", "ana@example.com", UserRole.Employee, password)));
+
+         Assert.Equal("Password", Assert.Single(exception.Errors).Key);
+      }
+
+      [Fact]
+      public async Task CreateAndUpdate_WithoutRole_FailOnRole()   // must never fall back to the first role, Administrator
+      {
+         var user = await AddUser();
+
+         var create = await Assert.ThrowsAsync<FieldValidationException>(() =>
+            _service.CreateAsync(Admin(), new CreateUserCommand("Bob", "Ionescu", "bob@example.com", null, Password)));
+         var update = await Assert.ThrowsAsync<FieldValidationException>(() =>
+            _service.UpdateAsync(Admin(), user.Id, new UpdateUserCommand("Ana", "Popescu", "ana@example.com", null)));
+
+         Assert.Equal("Role", Assert.Single(create.Errors).Key);
+         Assert.Equal("Role", Assert.Single(update.Errors).Key);
       }
 
       [Fact]
@@ -56,7 +95,7 @@ namespace TeamFlow.Application.UnitTests.Users
          existing.DeactivateUser();
 
          var exception = await Assert.ThrowsAsync<FieldValidationException>(() =>
-            _service.CreateAsync(Admin(), new CreateUserCommand("Cara", "Ionescu", "carol@teamflow.local", UserRole.Employee)));
+            _service.CreateAsync(Admin(), new CreateUserCommand("Cara", "Ionescu", "carol@teamflow.local", UserRole.Employee, Password)));
 
          Assert.True(exception.Errors.ContainsKey("Email"));
       }
@@ -65,7 +104,7 @@ namespace TeamFlow.Application.UnitTests.Users
       public async Task Create_WithMissingOrInvalidFields_ReturnsAnErrorPerField()   // AC-1.1.3
       {
          var exception = await Assert.ThrowsAsync<FieldValidationException>(() =>
-            _service.CreateAsync(Admin(), new CreateUserCommand("  ", null, "not-an-email", UserRole.Employee)));
+            _service.CreateAsync(Admin(), new CreateUserCommand("  ", null, "not-an-email", UserRole.Employee, Password)));
 
          Assert.True(exception.Errors.ContainsKey("FirstName"));
          Assert.True(exception.Errors.ContainsKey("LastName"));
@@ -76,7 +115,7 @@ namespace TeamFlow.Application.UnitTests.Users
       public async Task Create_WithFirstNameOf101Chars_FailsOnFirstName()
       {
          var exception = await Assert.ThrowsAsync<FieldValidationException>(() =>
-            _service.CreateAsync(Admin(), new CreateUserCommand(new string('a', 101), "Popescu", "ana@example.com", UserRole.Employee)));
+            _service.CreateAsync(Admin(), new CreateUserCommand(new string('a', 101), "Popescu", "ana@example.com", UserRole.Employee, Password)));
 
          Assert.True(exception.Errors.ContainsKey("FirstName"));
       }
@@ -89,7 +128,7 @@ namespace TeamFlow.Application.UnitTests.Users
          var actor = new Actor(Guid.NewGuid(), role);
 
          await Assert.ThrowsAsync<ForbiddenException>(() =>
-            _service.CreateAsync(actor, new CreateUserCommand("Ana", "Popescu", "ana@example.com", UserRole.Employee)));
+            _service.CreateAsync(actor, new CreateUserCommand("Ana", "Popescu", "ana@example.com", UserRole.Employee, Password)));
       }
 
       [Fact]

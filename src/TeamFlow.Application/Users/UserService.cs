@@ -10,11 +10,13 @@ namespace TeamFlow.Application.Users
    public sealed class UserService
    {
       private readonly IUserRepository _users;
+      private readonly IUserCredentials _credentials;
       private readonly TimeProvider _clock;
 
-      public UserService(IUserRepository users, TimeProvider clock)
+      public UserService(IUserRepository users, IUserCredentials credentials, TimeProvider clock)
       {
          _users = users;
+         _credentials = credentials;
          _clock = clock;
       }
 
@@ -22,7 +24,7 @@ namespace TeamFlow.Application.Users
       {
          RequireAdministrator(actor);
 
-         var input = UserValidator.Validate(command.FirstName, command.LastName, command.Email, command.Role);
+         var input = UserValidator.Validate(command);
          if (await _users.EmailExistsAsync(input.Email, excludingUserId: null, cancellationToken))
          {
             throw FieldValidationException.For("Email", "A user with this email already exists.");
@@ -30,6 +32,7 @@ namespace TeamFlow.Application.Users
 
          var user = new User(input.FirstName, input.LastName, input.Email, input.Role, UtcNow());
          await _users.AddAsync(user, cancellationToken);
+         _credentials.Add(user.Id, command.Password!);
          await _users.SaveChangesAsync(cancellationToken);
          return ToDto(user);
       }
@@ -45,7 +48,7 @@ namespace TeamFlow.Application.Users
       {
          RequireAdministrator(actor);
 
-         var input = UserValidator.Validate(command.FirstName, command.LastName, command.Email, command.Role);
+         var input = UserValidator.Validate(command);
          var user = await GetRequiredAsync(userId, cancellationToken);
 
          if (await _users.EmailExistsAsync(input.Email, user.Id, cancellationToken))

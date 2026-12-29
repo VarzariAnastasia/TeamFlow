@@ -204,6 +204,21 @@ namespace TeamFlow.Infrastructure.Persistence.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("TeamFlow.Infrastructure.Persistence.UserCredential", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("UserCredentials");
+                });
+
             modelBuilder.Entity("TeamFlow.Domain.Entities.Project", b =>
                 {
                     b.HasOne("TeamFlow.Domain.Entities.User", null)
@@ -260,6 +275,15 @@ namespace TeamFlow.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("ProjectId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("TeamFlow.Infrastructure.Persistence.UserCredential", b =>
+                {
+                    b.HasOne("TeamFlow.Domain.Entities.User", null)
+                        .WithOne()
+                        .HasForeignKey("TeamFlow.Infrastructure.Persistence.UserCredential", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 

@@ -15,6 +15,8 @@ namespace TeamFlow.Infrastructure.Persistence
       public DbSet<TaskItem> Tasks => Set<TaskItem>();
       public DbSet<TaskComment> Comments => Set<TaskComment>();
 
+      internal DbSet<UserCredential> UserCredentials => Set<UserCredential>();
+
       protected override void OnModelCreating(ModelBuilder modelBuilder)
       {
          modelBuilder.ApplyConfigurationsFromAssembly(typeof(TeamFlowDbContext).Assembly);

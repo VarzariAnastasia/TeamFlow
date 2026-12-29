@@ -19,6 +19,12 @@ namespace TeamFlow.Infrastructure.Persistence.Repositories
       public Task<User?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
          => _db.Users.SingleOrDefaultAsync(user => user.Id == id, cancellationToken);
 
+      public Task<User?> GetByEmailAsync(string email, CancellationToken cancellationToken = default)
+      {
+         var normalized = email.Trim().ToLowerInvariant();
+         return _db.Users.SingleOrDefaultAsync(user => user.Email == normalized, cancellationToken);
+      }
+
       public Task<bool> EmailExistsAsync(string email, Guid? excludingUserId, CancellationToken cancellationToken = default)
       {
          var normalized = email.Trim().ToLowerInvariant();

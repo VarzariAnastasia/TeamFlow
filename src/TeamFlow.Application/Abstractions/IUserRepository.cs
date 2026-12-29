@@ -13,6 +13,8 @@ namespace TeamFlow.Application.Abstractions
    {
       Task<User?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
+      Task<User?> GetByEmailAsync(string email, CancellationToken cancellationToken = default);
+
       Task<bool> EmailExistsAsync(string email, Guid? excludingUserId, CancellationToken cancellationToken = default);
 
       Task<int> CountActiveAdministratorsAsync(CancellationToken cancellationToken = default);

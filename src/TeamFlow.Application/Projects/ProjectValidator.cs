@@ -4,12 +4,12 @@ using TeamFlow.Domain.Enums;
 
 namespace TeamFlow.Application.Projects
 {
-   internal sealed record ValidatedProjectInput(string Name, string? Description, DateTime StartDate, DateTime? EndDate);
+   internal sealed record ValidatedProjectInput(string Name, string? Description, DateTime StartDate, DateTime? EndDate, ProjectStatus Status);
 
    internal static class ProjectValidator
    {
       public static ValidatedProjectInput Validate(CreateProjectCommand command)
-         => Validate(command.Name, command.Description, command.StartDate, command.EndDate, status: null);
+         => Validate(command.Name, command.Description, command.StartDate, command.EndDate, ProjectStatus.Planned);
 
       public static ValidatedProjectInput Validate(UpdateProjectCommand command)
          => Validate(command.Name, command.Description, command.StartDate, command.EndDate, command.Status);
@@ -49,7 +49,11 @@ namespace TeamFlow.Application.Projects
             errors["EndDate"] = ["End date cannot be earlier than start date."];
          }
 
-         if (status is ProjectStatus value && !Enum.IsDefined(value))
+         if (status is null)
+         {
+            errors["Status"] = ["Status is required."];
+         }
+         else if (!Enum.IsDefined(status.Value))
          {
             errors["Status"] = ["Status is not a valid project status."];
          }
@@ -59,7 +63,7 @@ namespace TeamFlow.Application.Projects
             throw new FieldValidationException(errors);
          }
 
-         return new ValidatedProjectInput(trimmedName!, trimmedDescription, startDate!.Value, endDate);
+         return new ValidatedProjectInput(trimmedName!, trimmedDescription, startDate!.Value, endDate, status!.Value);
       }
    }
 }

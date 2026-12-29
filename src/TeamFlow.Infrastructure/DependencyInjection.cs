@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using TeamFlow.Application.Abstractions;
 using TeamFlow.Infrastructure.Persistence;
@@ -15,7 +16,19 @@ namespace TeamFlow.Infrastructure
          services.AddScoped<IProjectRepository, ProjectRepository>();
          services.AddScoped<ITaskRepository, TaskRepository>();
          services.AddScoped<IProjectReader, ProjectReader>();
+         services.AddScoped<IUserCredentials, UserCredentials>();
+         services.AddScoped<DevelopmentSeeder>();
          return services;
+      }
+
+      /// <summary>
+      /// Development only: applies pending migrations and adds the seed data to an empty database.
+      /// </summary>
+      public static async Task PrepareDevelopmentDatabaseAsync(this IServiceProvider services, string seedPassword)
+      {
+         await using var scope = services.CreateAsyncScope();
+         await scope.ServiceProvider.GetRequiredService<TeamFlowDbContext>().Database.MigrateAsync();
+         await scope.ServiceProvider.GetRequiredService<DevelopmentSeeder>().SeedAsync(seedPassword);
       }
    }
 }

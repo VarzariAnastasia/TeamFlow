@@ -26,6 +26,10 @@ namespace TeamFlow.Application.UnitTests.Fakes
       public Task<User?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
          => Task.FromResult(_users.SingleOrDefault(user => user.Id == id));
 
+      public Task<User?> GetByEmailAsync(string email, CancellationToken cancellationToken = default)
+         => Task.FromResult(_users.SingleOrDefault(user =>
+            user.Email.Equals(email.Trim(), StringComparison.OrdinalIgnoreCase)));
+
       public Task<bool> EmailExistsAsync(string email, Guid? excludingUserId, CancellationToken cancellationToken = default)
       {
          var normalized = email.Trim().ToLowerInvariant();

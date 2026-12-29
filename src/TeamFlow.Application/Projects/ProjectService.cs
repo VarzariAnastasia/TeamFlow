@@ -38,7 +38,7 @@ namespace TeamFlow.Application.Projects
          var now = UtcNow();
 
          // Status first: it can still be rejected (BR-P9), and nothing must have changed by then.
-         project.ChangeStatus(command.Status, now);
+         project.ChangeStatus(input.Status, now);
          project.Update(input.Name, input.Description, input.StartDate, input.EndDate, now);
          await _projects.SaveChangesAsync(cancellationToken);
          return ToDto(project);

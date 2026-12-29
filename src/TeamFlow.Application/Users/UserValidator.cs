@@ -11,15 +11,43 @@ namespace TeamFlow.Application.Users
    {
       private static readonly EmailAddressAttribute EmailFormat = new();
 
-      public static ValidatedUserInput Validate(string? firstName, string? lastName, string? email, UserRole role)
+      public const int PasswordMinLength = 8;
+      public const int PasswordMaxLength = 128;
+
+      public static ValidatedUserInput Validate(CreateUserCommand command)
       {
          var errors = new Dictionary<string, List<string>>();
+         if (string.IsNullOrWhiteSpace(command.Password))
+         {
+            Add(errors, "Password", "Password is required.");
+         }
+         else if (command.Password.Length is < PasswordMinLength or > PasswordMaxLength)
+         {
+            Add(errors, "Password", $"Password must be between {PasswordMinLength} and {PasswordMaxLength} characters.");
+         }
 
+         return Validate(command.FirstName, command.LastName, command.Email, command.Role, errors);
+      }
+
+      public static ValidatedUserInput Validate(UpdateUserCommand command)
+         => Validate(command.FirstName, command.LastName, command.Email, command.Role, new Dictionary<string, List<string>>());
+
+      private static ValidatedUserInput Validate(
+         string? firstName,
+         string? lastName,
+         string? email,
+         UserRole? role,
+         Dictionary<string, List<string>> errors)
+      {
          var normalizedFirstName = NormalizeName(firstName, "FirstName", "First name", errors);
          var normalizedLastName = NormalizeName(lastName, "LastName", "Last name", errors);
          var normalizedEmail = NormalizeEmail(email, errors);
 
-         if (!Enum.IsDefined(role))
+         if (role is null)
+         {
+            Add(errors, "Role", "Role is required.");
+         }
+         else if (!Enum.IsDefined(role.Value))
          {
             Add(errors, "Role", "Role is not a valid user role.");
          }
@@ -31,7 +59,7 @@ namespace TeamFlow.Application.Users
                pair => pair.Value.ToArray()));
          }
 
-         return new ValidatedUserInput(normalizedFirstName!, normalizedLastName!, normalizedEmail!, role);
+         return new ValidatedUserInput(normalizedFirstName!, normalizedLastName!, normalizedEmail!, role!.Value);
       }
 
       private static string? NormalizeName(
