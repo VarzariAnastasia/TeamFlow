@@ -16,6 +16,9 @@ namespace TeamFlow.Domain.Entities
       public DateTime CreatedAt { get; private set; }
       public DateTime? UpdatedAt { get; private set; }
 
+      private readonly List<ProjectMember> _members = [];
+      public IReadOnlyCollection<ProjectMember> Members => _members.AsReadOnly();
+
       public Project(string name, string? description, DateTime startDate, DateTime? endDate, Guid createdByUserId, DateTime now)
       {
          Id = Guid.NewGuid();
@@ -26,6 +29,8 @@ namespace TeamFlow.Domain.Entities
          EndDate = ValidateDates(startDate, endDate);
          CreatedByUserId = createdByUserId;
          CreatedAt = now;
+
+         _members.Add(new ProjectMember(Id, createdByUserId, now));
       }
 
       private string ValidateName(string name)
@@ -130,6 +135,60 @@ namespace TeamFlow.Domain.Entities
          Description = ValidateDescription(description);
          StartDate = startDate;
          EndDate = ValidateDates(startDate, endDate);
+         UpdatedAt = now;
+      }
+
+      public bool IsMember(Guid userId) => _members.Any(m => m.UserId == userId);
+
+      /// <summary>
+      /// BR-P7, BR-P10, BR-P11. Only active users who are not already members can be added.
+      /// </summary>
+      public void AddMember(User user, DateTime now)
+      {
+         EnsureNotArchived();
+
+         if (!user.IsActive)
+         {
+            throw new BusinessRuleException("Only active users can be added as project members.");
+         }
+         if (IsMember(user.Id))
+         {
+            throw new BusinessRuleException("The user is already a member of this project.");
+         }
+
+         _members.Add(new ProjectMember(Id, user.Id, now));
+         UpdatedAt = now;
+      }
+
+      /// <summary>
+      /// BR-P7, BR-P12, BR-P13. The creator, and members with open tasks, cannot be removed.
+      /// </summary>
+      /// <param name="openTaskCount">
+      /// Tasks in this project assigned to the user that are neither Done nor archived.
+      /// Archived tasks must be left out: they cannot be reassigned, so they would block removal forever.
+      /// </param>
+      public void RemoveMember(Guid userId, int openTaskCount, DateTime now)
+      {
+         EnsureNotArchived();
+
+         if (openTaskCount < 0)
+         {
+            throw new BusinessRuleException("Task counts cannot be negative.");
+         }
+         if (userId == CreatedByUserId)
+         {
+            throw new BusinessRuleException("The project creator cannot be removed from the project.");
+         }
+
+         var member = _members.FirstOrDefault(m => m.UserId == userId)
+            ?? throw new BusinessRuleException("The user is not a member of this project.");
+
+         if (openTaskCount > 0)
+         {
+            throw new BusinessRuleException("This member still has open tasks in the project. Reassign or complete them first.");
+         }
+
+         _members.Remove(member);
          UpdatedAt = now;
       }
 
