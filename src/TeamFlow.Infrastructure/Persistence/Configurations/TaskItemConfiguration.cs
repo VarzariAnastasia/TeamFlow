@@ -12,6 +12,9 @@ namespace TeamFlow.Infrastructure.Persistence.Configurations
          builder.Property(task => task.Title).HasMaxLength(TaskItem.TitleMaxLength);
          builder.Property(task => task.Description).HasMaxLength(TaskItem.DescriptionMaxLength);
 
+         // AC-3.3.3. Every change sets UpdatedAt (BR-T10), so it works as the version of the task.
+         builder.Property(task => task.UpdatedAt).IsConcurrencyToken();
+
          builder.HasOne<Project>()
             .WithMany()
             .HasForeignKey(task => task.ProjectId)

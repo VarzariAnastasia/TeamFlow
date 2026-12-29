@@ -101,7 +101,7 @@ namespace TeamFlow.Application.UnitTests.Projects
          AddTask(project, TaskItemStatus.Done);
          AddTask(project, TaskItemStatus.Done);
          AddTask(project, TaskItemStatus.InProgress);
-         AddTask(project, TaskItemStatus.ToDo).ArchiveTask(Now);
+         AddTask(project, TaskItemStatus.ToDo).ArchiveTask(project, Now);
 
          var item = Assert.Single((await _service.SearchAsync(Admin, new ProjectSearchQuery(null, null))).Items);
 
@@ -169,7 +169,7 @@ namespace TeamFlow.Application.UnitTests.Projects
          AddTask(project, TaskItemStatus.ToDo);
          AddTask(project, TaskItemStatus.Done);
          AddTask(project, TaskItemStatus.Done);
-         AddTask(project, TaskItemStatus.InReview).ArchiveTask(Now);
+         AddTask(project, TaskItemStatus.InReview).ArchiveTask(project, Now);
 
          var details = await _service.GetAsync(ActorFor(member), project.Id);
 
@@ -261,8 +261,8 @@ namespace TeamFlow.Application.UnitTests.Projects
 
       private TaskItem AddTask(Project project, TaskItemStatus status)
       {
-         var task = new TaskItem(project.Id, "Write tests", null, project.CreatedByUserId, null, Now);
-         task.ChangeStatus(status, Now);
+         var task = new TaskItem(project, "Write tests", null, project.CreatedByUserId, null, Now);
+         task.ChangeStatus(project, status, Now);
          _tasks.Add(task);
          return task;
       }

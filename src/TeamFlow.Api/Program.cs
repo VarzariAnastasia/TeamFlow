@@ -3,7 +3,9 @@ using Microsoft.AspNetCore.Authorization;
 using TeamFlow.Api.Auth;
 using TeamFlow.Api.Errors;
 using TeamFlow.Application.Auth;
+using TeamFlow.Application.Comments;
 using TeamFlow.Application.Projects;
+using TeamFlow.Application.Tasks;
 using TeamFlow.Application.Users;
 using TeamFlow.Infrastructure;
 
@@ -19,6 +21,9 @@ builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<ProjectService>();
 builder.Services.AddScoped<ProjectQueryService>();
+builder.Services.AddScoped<TaskService>();
+builder.Services.AddScoped<TaskQueryService>();
+builder.Services.AddScoped<CommentService>();
 
 builder.Services.AddJwtAuthentication(JwtSettings.From(builder.Configuration));
 

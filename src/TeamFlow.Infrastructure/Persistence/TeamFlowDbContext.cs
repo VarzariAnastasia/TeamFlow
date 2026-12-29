@@ -17,6 +17,19 @@ namespace TeamFlow.Infrastructure.Persistence
 
       internal DbSet<UserCredential> UserCredentials => Set<UserCredential>();
 
+      /// <summary>
+      /// Saves, then ends the transaction started by GetForUpdateAsync, if there is one.
+      /// </summary>
+      internal async Task SaveAndCommitAsync(CancellationToken cancellationToken)
+      {
+         await SaveChangesAsync(cancellationToken);
+         if (Database.CurrentTransaction is { } transaction)
+         {
+            await transaction.CommitAsync(cancellationToken);
+            await transaction.DisposeAsync();
+         }
+      }
+
       protected override void OnModelCreating(ModelBuilder modelBuilder)
       {
          modelBuilder.ApplyConfigurationsFromAssembly(typeof(TeamFlowDbContext).Assembly);

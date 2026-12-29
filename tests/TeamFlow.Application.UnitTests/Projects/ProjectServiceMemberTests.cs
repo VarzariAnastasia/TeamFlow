@@ -97,7 +97,7 @@ namespace TeamFlow.Application.UnitTests.Projects
       {
          var user = await AddUser();
          var project = await AddProject(user);
-         AddTask(project.Id, user.Id);
+         AddTask(project, user);
 
          var exception = await Assert.ThrowsAsync<BusinessRuleException>(() =>
             _service.RemoveMemberAsync(_manager, project.Id, user.Id));
@@ -112,10 +112,12 @@ namespace TeamFlow.Application.UnitTests.Projects
       {
          var user = await AddUser();
          var project = await AddProject(user);
-         AddTask(project.Id, user.Id).ChangeStatus(TaskItemStatus.Done, CreatedAt);
-         AddTask(project.Id, user.Id).ArchiveTask(CreatedAt);
-         AddTask(project.Id, _manager.UserId);
-         AddTask(Guid.NewGuid(), user.Id);
+         var other = await AddUser("bob@example.com");
+         project.AddMember(other, CreatedAt);
+         AddTask(project, user).ChangeStatus(project, TaskItemStatus.Done, CreatedAt);
+         AddTask(project, user).ArchiveTask(project, CreatedAt);
+         AddTask(project, other);
+         AddTask(await AddProject(user), user);
 
          await _service.RemoveMemberAsync(_manager, project.Id, user.Id);
 
@@ -215,10 +217,10 @@ namespace TeamFlow.Application.UnitTests.Projects
          return project;
       }
 
-      private TaskItem AddTask(Guid projectId, Guid assigneeId)
+      private TaskItem AddTask(Project project, User assignee)
       {
-         var task = new TaskItem(projectId, "Write tests", null, _manager.UserId, null, CreatedAt);
-         task.AssignToUser(assigneeId, CreatedAt);
+         var task = new TaskItem(project, "Write tests", null, _manager.UserId, null, CreatedAt);
+         task.AssignToUser(project, assignee, CreatedAt);
          _tasks.Add(task);
          return task;
       }

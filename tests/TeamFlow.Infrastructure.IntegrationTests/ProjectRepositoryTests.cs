@@ -115,6 +115,8 @@ namespace TeamFlow.Infrastructure.IntegrationTests
          var ana = NewUser("Ana");
          var project = NewProject(creator);
          var other = NewProject(creator, "Mobile");
+         project.AddMember(ana, Now);
+         other.AddMember(ana, Now);
          await Save(creator, ana, project, other);
          await Save(
             NewTask(project, TaskItemStatus.ToDo, ana),

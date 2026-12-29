@@ -77,7 +77,7 @@ namespace TeamFlow.Application.Projects
 
       private async Task<Project> GetManageableAsync(Actor actor, Guid projectId, CancellationToken cancellationToken)
       {
-         var project = await _projects.GetByIdAsync(projectId, cancellationToken);
+         var project = await _projects.GetForUpdateAsync(projectId, cancellationToken);
          ProjectAccess.RequireCanManage(actor, project, projectId);
          return project;
       }

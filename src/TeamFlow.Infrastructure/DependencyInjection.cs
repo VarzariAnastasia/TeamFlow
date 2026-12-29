@@ -15,7 +15,9 @@ namespace TeamFlow.Infrastructure
          services.AddScoped<IUserRepository, UserRepository>();
          services.AddScoped<IProjectRepository, ProjectRepository>();
          services.AddScoped<ITaskRepository, TaskRepository>();
+         services.AddScoped<ICommentRepository, CommentRepository>();
          services.AddScoped<IProjectReader, ProjectReader>();
+         services.AddScoped<ITaskReader, TaskReader>();
          services.AddScoped<IUserCredentials, UserCredentials>();
          services.AddScoped<DevelopmentSeeder>();
          return services;

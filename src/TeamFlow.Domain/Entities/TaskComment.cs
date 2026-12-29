@@ -20,10 +20,15 @@ namespace TeamFlow.Domain.Entities
       {
       }
 
-      public TaskComment(Guid taskId, Guid userId, string content, DateTime now)
+      /// <summary>
+      /// BR-C4. Neither the task nor its project may be archived.
+      /// </summary>
+      public TaskComment(Project project, TaskItem task, Guid userId, string content, DateTime now)
       {
+         task.EnsureMutable(project);
+
          Id = Guid.NewGuid();
-         TaskId = taskId;
+         TaskId = task.Id;
          UserId = userId;
          Content = ValidateContent(content);
          CreatedAt = now;
@@ -44,10 +49,26 @@ namespace TeamFlow.Domain.Entities
          return trimmedContent;
       }
 
-      public void UpdateContent(string newContent, DateTime now)
+      public void UpdateContent(Project project, TaskItem task, string newContent, DateTime now)
       {
+         EnsureMutable(project, task);
          Content = ValidateContent(newContent);
          UpdatedAt = now;
-      }      
+      }
+
+      /// <summary>
+      /// BR-C4. Deleting is permanent (BR-C3), so there is no state to change here, only the rule to check.
+      /// </summary>
+      public void EnsureCanBeDeleted(Project project, TaskItem task) => EnsureMutable(project, task);
+
+      private void EnsureMutable(Project project, TaskItem task)
+      {
+         if (task.Id != TaskId)
+         {
+            throw new ArgumentException("The comment belongs to a different task.", nameof(task));
+         }
+
+         task.EnsureMutable(project);
+      }
    }
 }

@@ -94,8 +94,8 @@ namespace TeamFlow.Infrastructure.Persistence
          void AddTask(
             Project project, string title, User? assignee, TaskItemStatus status, TaskPriority priority, DateOnly dueDate, DateTime updated)
          {
-            var task = new TaskItem(project.Id, title, null, manager.Id, dueDate, created);
-            task.Update(title, null, assignee?.Id, status, priority, dueDate, updated);
+            var task = new TaskItem(project, title, null, manager.Id, dueDate, created);
+            task.Update(project, title, null, assignee, status, priority, dueDate, updated);
             _db.Tasks.Add(task);
          }
       }

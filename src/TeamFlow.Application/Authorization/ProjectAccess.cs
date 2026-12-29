@@ -21,17 +21,22 @@ namespace TeamFlow.Application.Authorization
       /// </summary>
       public static void RequireCanManage(Actor actor, [NotNull] Project? project, Guid projectId)
       {
-         if (project is null
-            || (actor.Role != UserRole.Administrator && !project.IsMember(actor.UserId)))
+         if (project is null || !CanSee(actor, project))
          {
             throw NotFound(projectId);
          }
 
-         if (actor.Role is not (UserRole.Administrator or UserRole.ProjectManager))
+         if (!IsManager(actor))
          {
             throw new ForbiddenException("Only an administrator or a project manager can manage this project.");
          }
       }
+
+      public static bool CanSee(Actor actor, Project project)
+         => actor.Role == UserRole.Administrator || project.IsMember(actor.UserId);
+
+      public static bool IsManager(Actor actor)
+         => actor.Role is UserRole.Administrator or UserRole.ProjectManager;
 
       /// <summary>
       /// AC-2.5.1. The user whose memberships limit what is returned, or null for an administrator, who sees everything.

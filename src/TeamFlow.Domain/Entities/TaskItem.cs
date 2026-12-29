@@ -27,15 +27,28 @@ namespace TeamFlow.Domain.Entities
          Title = null!;
       }
 
-      public TaskItem(Guid projectId, string title, string? description, Guid createdByUserId, DateOnly? dueDate, DateTime now)
+      /// <summary>
+      /// BR-T1, BR-P8. The project is fixed at creation and must not be archived.
+      /// </summary>
+      public TaskItem(
+         Project project,
+         string title,
+         string? description,
+         Guid createdByUserId,
+         DateOnly? dueDate,
+         DateTime now,
+         Enums.TaskPriority priority = Enums.TaskPriority.Medium)
       {
+         project.EnsureMutable();
+
          Id = Guid.NewGuid();
-         ProjectId = projectId;
+         ProjectId = project.Id;
          Title = ValidateTitle(title);
          Description = ValidateTaskDescription(description);
          CreatedByUserId = createdByUserId;
          ValidateDueDate(dueDate, now);
          DueDate = dueDate;
+         Priority = priority;
          CreatedAt = now;
          UpdatedAt = now;
       }
@@ -48,13 +61,19 @@ namespace TeamFlow.Domain.Entities
          }
       }
 
-      public void Update(string title, string? description, Guid? assignedToUserId, Enums.TaskItemStatus status, Enums.TaskPriority priority, DateOnly? dueDate, DateTime now)
+      public void Update(Project project, string title, string? description, User? assignee, Enums.TaskItemStatus status, Enums.TaskPriority priority, DateOnly? dueDate, DateTime now)
       {
-         EnsureNotArchived();
-         Title = ValidateTitle(title);
-         Description = ValidateTaskDescription(description);
-         AssignedToUserId = assignedToUserId;
-         ChangeStatus(status, now);
+         EnsureMutable(project);
+
+         // Check everything first, so a rejected update changes nothing.
+         var validTitle = ValidateTitle(title);
+         var validDescription = ValidateTaskDescription(description);
+         EnsureAssignable(project, assignee);
+
+         Title = validTitle;
+         Description = validDescription;
+         AssignedToUserId = assignee?.Id;
+         ChangeStatus(project, status, now);
          Priority = priority;
          DueDate = dueDate;
          UpdatedAt = now;
@@ -84,47 +103,79 @@ namespace TeamFlow.Domain.Entities
          return string.IsNullOrEmpty(trimmedDescription) ? null : trimmedDescription;
       }
 
-      public void AssignToUser(Guid userId, DateTime now)
+      public void AssignToUser(Project project, User user, DateTime now)
       {
-         EnsureNotArchived();
-         AssignedToUserId = userId;
+         EnsureMutable(project);
+         EnsureAssignable(project, user);
+         AssignedToUserId = user.Id;
          UpdatedAt = now;
       }
 
-      public void UnassignUser(DateTime now)
+      public void UnassignUser(Project project, DateTime now)
       {
-         EnsureNotArchived();
+         EnsureMutable(project);
          AssignedToUserId = null;
          UpdatedAt = now;
       }
 
-      public void ArchiveTask(DateTime now)
+      public void ArchiveTask(Project project, DateTime now)
       {
          if (IsArchived)
             return;
+
+         EnsureMutable(project);
          IsArchived = true;
          UpdatedAt = now;
       }
 
-      public bool IsOverdue(DateTime now)
+      public bool IsOverdue(DateTime now) => IsOverdue(Status, DueDate, DateOnly.FromDateTime(now));
+
+      /// <summary>
+      /// BR-T12. An open task whose due date is before today (UTC).
+      /// </summary>
+      public static bool IsOverdue(Enums.TaskItemStatus status, DateOnly? dueDate, DateOnly today)
+         => status != Enums.TaskItemStatus.Done && dueDate < today;
+
+      /// <summary>
+      /// BR-T9, BR-T11. Neither the task nor its project may be archived.
+      /// </summary>
+      internal void EnsureMutable(Project project)
       {
-         if (!DueDate.HasValue || Status == Enums.TaskItemStatus.Done)
+         if (project.Id != ProjectId)
          {
-            return false;
+            throw new ArgumentException("The task belongs to a different project.", nameof(project));
          }
 
-         return DueDate.Value < DateOnly.FromDateTime(now);
-      }
-
-      private void EnsureNotArchived()
-      {
+         project.EnsureMutable();
          if (IsArchived)
-            throw new Exceptions.BusinessRuleException("Cannot modify an archived task.");
+         {
+            throw new BusinessRuleException("Cannot modify an archived task.");
+         }
       }
 
-      public void ChangeStatus(Enums.TaskItemStatus newStatus, DateTime now)
+      /// <summary>
+      /// BR-T4. The current assignee may stay, even if they were deactivated since (BR-U6).
+      /// </summary>
+      private void EnsureAssignable(Project project, User? user)
       {
-         EnsureNotArchived();
+         if (user is null || user.Id == AssignedToUserId)
+         {
+            return;
+         }
+
+         if (!user.IsActive)
+         {
+            throw new BusinessRuleException("Tasks can only be assigned to active users.");
+         }
+         if (!project.IsMember(user.Id))
+         {
+            throw new BusinessRuleException("Tasks can only be assigned to members of the project.");
+         }
+      }
+
+      public void ChangeStatus(Project project, Enums.TaskItemStatus newStatus, DateTime now)
+      {
+         EnsureMutable(project);
          if (Status == newStatus)
          {
             return;

@@ -80,16 +80,16 @@ namespace TeamFlow.Infrastructure.IntegrationTests
          User? assignee = null,
          bool archived = false)
       {
-         var task = new TaskItem(project.Id, "Write tests", null, project.CreatedByUserId, new DateOnly(2026, 12, 24), Now);
+         var task = new TaskItem(project, "Write tests", null, project.CreatedByUserId, new DateOnly(2026, 12, 24), Now);
          if (assignee is not null)
          {
-            task.AssignToUser(assignee.Id, Now);
+            task.AssignToUser(project, assignee, Now);
          }
 
-         task.ChangeStatus(status, Now);
+         task.ChangeStatus(project, status, Now);
          if (archived)
          {
-            task.ArchiveTask(Now);
+            task.ArchiveTask(project, Now);
          }
 
          return task;

@@ -9,19 +9,27 @@ namespace TeamFlow.Domain.UnitTests.Entities
       private static readonly DateTime Now = new(2026, 11, 23, 10, 0, 0, DateTimeKind.Utc);
       private static readonly DateOnly Today = DateOnly.FromDateTime(Now);
 
-      private static readonly Guid ProjectId = Guid.NewGuid();
       private static readonly Guid CreatorId = Guid.NewGuid();
 
-      private static TaskItem CreateTask(string title = "Write tests", string? description = null, DateOnly? dueDate = null)
-          => new(ProjectId, title, description, CreatorId, dueDate, Now);
+      private readonly Project _project = new("Website", null, Now, null, CreatorId, Now);
 
-      private static void SetStatus(TaskItem task, TaskItemStatus status, DateTime now)
-          => task.ChangeStatus(status, now);
+      private TaskItem CreateTask(string title = "Write tests", string? description = null, DateOnly? dueDate = null)
+          => new(_project, title, description, CreatorId, dueDate, Now);
 
-      private static TaskItem CreateArchivedTask()
+      private void SetStatus(TaskItem task, TaskItemStatus status, DateTime now)
+          => task.ChangeStatus(_project, status, now);
+
+      private User AddMember()
+      {
+         var user = new User("Ana", "Popescu", "ana@example.com", UserRole.Employee, Now);
+         _project.AddMember(user, Now);
+         return user;
+      }
+
+      private TaskItem CreateArchivedTask()
       {
          var task = CreateTask();
-         task.ArchiveTask(Now);
+         task.ArchiveTask(_project, Now);
          return task;
       }
 
@@ -31,7 +39,7 @@ namespace TeamFlow.Domain.UnitTests.Entities
          var task = CreateTask();
 
          Assert.NotEqual(Guid.Empty, task.Id);
-         Assert.Equal(ProjectId, task.ProjectId);
+         Assert.Equal(_project.Id, task.ProjectId);
          Assert.Equal(CreatorId, task.CreatedByUserId);
          Assert.Equal(TaskItemStatus.ToDo, task.Status);
          Assert.Equal(TaskPriority.Medium, task.Priority);
@@ -121,7 +129,7 @@ namespace TeamFlow.Domain.UnitTests.Entities
          var task = CreateTask(dueDate: Today);
          var muchLater = Now.AddDays(5);
 
-         task.Update(task.Title, null, null, task.Status, task.Priority, Today, muchLater);
+         task.Update(_project, task.Title, null, null, task.Status, task.Priority, Today, muchLater);
 
          Assert.Equal(Today, task.DueDate);
       }
@@ -221,7 +229,7 @@ namespace TeamFlow.Domain.UnitTests.Entities
          var task = CreateTask();
          var later = Now.AddHours(1);
 
-         task.Update("New title", null, null, TaskItemStatus.InProgress, TaskPriority.High, null, later);
+         task.Update(_project, "New title", null, null, TaskItemStatus.InProgress, TaskPriority.High, null, later);
 
          Assert.Equal("New title", task.Title);
          Assert.Equal(TaskPriority.High, task.Priority);
@@ -234,7 +242,7 @@ namespace TeamFlow.Domain.UnitTests.Entities
          var task = CreateTask();
          var later = Now.AddHours(1);
 
-         task.ChangeStatus(TaskItemStatus.InReview, later);
+         task.ChangeStatus(_project, TaskItemStatus.InReview, later);
 
          Assert.Equal(TaskItemStatus.InReview, task.Status);
          Assert.Equal(later, task.UpdatedAt);
@@ -246,7 +254,7 @@ namespace TeamFlow.Domain.UnitTests.Entities
          var task = CreateTask();
          var later = Now.AddHours(1);
 
-         task.Update(task.Title, null, null, TaskItemStatus.Done, task.Priority, null, later);
+         task.Update(_project, task.Title, null, null, TaskItemStatus.Done, task.Priority, null, later);
 
          Assert.Equal(TaskItemStatus.Done, task.Status);
          Assert.Equal(later, task.CompletedAt);
@@ -256,12 +264,12 @@ namespace TeamFlow.Domain.UnitTests.Entities
       public void AssignToUser_SetsAssigneeAndUpdatedAt()   // BR-T4 
       {
          var task = CreateTask();
-         var userId = Guid.NewGuid();
+         var user = AddMember();
          var later = Now.AddHours(1);
 
-         task.AssignToUser(userId, later);
+         task.AssignToUser(_project, user, later);
 
-         Assert.Equal(userId, task.AssignedToUserId);
+         Assert.Equal(user.Id, task.AssignedToUserId);
          Assert.Equal(later, task.UpdatedAt);
       }
 
@@ -269,9 +277,9 @@ namespace TeamFlow.Domain.UnitTests.Entities
       public void UnassignUser_ClearsAssignee()   // BR-T4
       {
          var task = CreateTask();
-         task.AssignToUser(Guid.NewGuid(), Now);
+         task.AssignToUser(_project, AddMember(), Now);
 
-         task.UnassignUser(Now.AddHours(1));
+         task.UnassignUser(_project, Now.AddHours(1));
 
          Assert.Null(task.AssignedToUserId);
       }
@@ -282,7 +290,7 @@ namespace TeamFlow.Domain.UnitTests.Entities
          var task = CreateTask();
          var later = Now.AddHours(1);
 
-         task.ArchiveTask(later);
+         task.ArchiveTask(_project, later);
 
          Assert.True(task.IsArchived);
          Assert.Equal(later, task.UpdatedAt);
@@ -292,9 +300,9 @@ namespace TeamFlow.Domain.UnitTests.Entities
       public void ArchiveTask_WhenAlreadyArchived_DoesNothing()   // idempotent
       {
          var task = CreateTask();
-         task.ArchiveTask(Now.AddHours(1));
+         task.ArchiveTask(_project, Now.AddHours(1));
 
-         task.ArchiveTask(Now.AddHours(2));
+         task.ArchiveTask(_project, Now.AddHours(2));
 
          Assert.True(task.IsArchived);
          Assert.Equal(Now.AddHours(1), task.UpdatedAt);
@@ -305,7 +313,7 @@ namespace TeamFlow.Domain.UnitTests.Entities
       {
          var task = CreateArchivedTask();
 
-         Assert.Throws<BusinessRuleException>(() => task.ChangeStatus(TaskItemStatus.Done, Now));
+         Assert.Throws<BusinessRuleException>(() => task.ChangeStatus(_project, TaskItemStatus.Done, Now));
          Assert.Equal(TaskItemStatus.ToDo, task.Status);
       }
 
@@ -315,7 +323,7 @@ namespace TeamFlow.Domain.UnitTests.Entities
          var task = CreateArchivedTask();
 
          Assert.Throws<BusinessRuleException>(() =>
-            task.Update("New title", null, null, TaskItemStatus.ToDo, TaskPriority.High, null, Now));
+            task.Update(_project, "New title", null, null, TaskItemStatus.ToDo, TaskPriority.High, null, Now));
          Assert.Equal("Write tests", task.Title);
       }
 
@@ -324,7 +332,9 @@ namespace TeamFlow.Domain.UnitTests.Entities
       {
          var task = CreateArchivedTask();
 
-         Assert.Throws<BusinessRuleException>(() => task.AssignToUser(Guid.NewGuid(), Now));
+         var user = AddMember();
+
+         Assert.Throws<BusinessRuleException>(() => task.AssignToUser(_project, user, Now));
          Assert.Null(task.AssignedToUserId);
       }
 
@@ -333,7 +343,7 @@ namespace TeamFlow.Domain.UnitTests.Entities
       {
          var task = CreateArchivedTask();
 
-         Assert.Throws<BusinessRuleException>(() => task.UnassignUser(Now));
+         Assert.Throws<BusinessRuleException>(() => task.UnassignUser(_project, Now));
       }
    }
 }

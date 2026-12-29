@@ -14,6 +14,9 @@ namespace TeamFlow.Application.UnitTests.Fakes
       public Task<Project?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
          => Task.FromResult(_projects.SingleOrDefault(project => project.Id == id));
 
+      public Task<Project?> GetForUpdateAsync(Guid id, CancellationToken cancellationToken = default)
+         => GetByIdAsync(id, cancellationToken);
+
       public Task AddAsync(Project project, CancellationToken cancellationToken = default)
       {
          _projects.Add(project);
