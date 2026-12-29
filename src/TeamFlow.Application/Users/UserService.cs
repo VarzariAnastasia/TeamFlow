@@ -9,10 +9,6 @@ namespace TeamFlow.Application.Users
 {
    public sealed class UserService
    {
-      public const int DefaultPage = 1;
-      public const int DefaultPageSize = 20;
-      public const int MaxPageSize = 100;
-
       private readonly IUserRepository _users;
       private readonly TimeProvider _clock;
 
@@ -94,7 +90,12 @@ namespace TeamFlow.Application.Users
       public async Task<PagedResult<UserDto>> SearchAsync(Actor actor, UserSearchQuery query, CancellationToken cancellationToken = default)
       {
          RequireCanViewUsers(actor);
-         ValidatePaging(query.Page, query.PageSize);
+
+         var errors = Paging.Validate(query.Page, query.PageSize);
+         if (errors.Count > 0)
+         {
+            throw new FieldValidationException(errors);
+         }
 
          var search = string.IsNullOrWhiteSpace(query.Search) ? null : query.Search.Trim();
          var page = await _users.SearchAsync(
@@ -120,25 +121,6 @@ namespace TeamFlow.Application.Users
       }
 
       private DateTime UtcNow() => _clock.GetUtcNow().UtcDateTime;
-
-      private static void ValidatePaging(int page, int pageSize)
-      {
-         var errors = new Dictionary<string, string[]>();
-         if (page < DefaultPage)
-         {
-            errors["Page"] = ["Page must be at least 1."];
-         }
-
-         if (pageSize < 1 || pageSize > MaxPageSize)
-         {
-            errors["PageSize"] = ["Page size must be between 1 and 100."];
-         }
-
-         if (errors.Count > 0)
-         {
-            throw new FieldValidationException(errors);
-         }
-      }
 
       private static void RequireAdministrator(Actor actor)
       {

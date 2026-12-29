@@ -8,6 +8,8 @@ namespace TeamFlow.Application.UnitTests.Fakes
    {
       private readonly List<TaskItem> _tasks = new();
 
+      public IReadOnlyList<TaskItem> Tasks => _tasks;
+
       public void Add(TaskItem task) => _tasks.Add(task);
 
       public Task<int> CountOpenTasksAsync(Guid projectId, Guid assignedToUserId, CancellationToken cancellationToken = default)

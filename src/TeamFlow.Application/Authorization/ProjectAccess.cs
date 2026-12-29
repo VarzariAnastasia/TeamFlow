@@ -24,7 +24,7 @@ namespace TeamFlow.Application.Authorization
          if (project is null
             || (actor.Role != UserRole.Administrator && !project.IsMember(actor.UserId)))
          {
-            throw new NotFoundException($"Project '{projectId}' was not found.");
+            throw NotFound(projectId);
          }
 
          if (actor.Role is not (UserRole.Administrator or UserRole.ProjectManager))
@@ -32,5 +32,14 @@ namespace TeamFlow.Application.Authorization
             throw new ForbiddenException("Only an administrator or a project manager can manage this project.");
          }
       }
+
+      /// <summary>
+      /// AC-2.5.1. The user whose memberships limit what is returned, or null for an administrator, who sees everything.
+      /// </summary>
+      public static Guid? VisibleToUserId(Actor actor)
+         => actor.Role == UserRole.Administrator ? null : actor.UserId;
+
+      public static NotFoundException NotFound(Guid projectId)
+         => new($"Project '{projectId}' was not found.");
    }
 }
