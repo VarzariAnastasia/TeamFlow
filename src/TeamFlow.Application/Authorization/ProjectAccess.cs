@@ -1,0 +1,36 @@
+using System.Diagnostics.CodeAnalysis;
+using TeamFlow.Application.Exceptions;
+using TeamFlow.Domain.Entities;
+using TeamFlow.Domain.Enums;
+
+namespace TeamFlow.Application.Authorization
+{
+   internal static class ProjectAccess
+   {
+      public static void RequireCanCreate(Actor actor)
+      {
+         if (actor.Role is not (UserRole.Administrator or UserRole.ProjectManager))
+         {
+            throw new ForbiddenException("Only an administrator or a project manager can create projects.");
+         }
+      }
+
+      /// <summary>
+      /// BR-P5. A missing project and a project the actor is not a member of fail identically,
+      /// so the response never confirms that the project exists.
+      /// </summary>
+      public static void RequireCanManage(Actor actor, [NotNull] Project? project, Guid projectId)
+      {
+         if (project is null
+            || (actor.Role != UserRole.Administrator && !project.IsMember(actor.UserId)))
+         {
+            throw new NotFoundException($"Project '{projectId}' was not found.");
+         }
+
+         if (actor.Role is not (UserRole.Administrator or UserRole.ProjectManager))
+         {
+            throw new ForbiddenException("Only an administrator or a project manager can manage this project.");
+         }
+      }
+   }
+}
