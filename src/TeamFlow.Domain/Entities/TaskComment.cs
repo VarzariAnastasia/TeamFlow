@@ -15,6 +15,11 @@ namespace TeamFlow.Domain.Entities
       public DateTime CreatedAt { get; private set; }
       public DateTime? UpdatedAt { get; private set; }
 
+      // Used by EF Core when loading.
+      private TaskComment()
+      {
+      }
+
       public TaskComment(Guid taskId, Guid userId, string content, DateTime now)
       {
          Id = Guid.NewGuid();

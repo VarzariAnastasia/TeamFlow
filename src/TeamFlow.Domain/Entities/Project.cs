@@ -19,6 +19,12 @@ namespace TeamFlow.Domain.Entities
       private readonly List<ProjectMember> _members = [];
       public IReadOnlyCollection<ProjectMember> Members => _members.AsReadOnly();
 
+      // Used by EF Core when loading. It must not add the creator: members come from the database.
+      private Project()
+      {
+         Name = null!;
+      }
+
       public Project(string name, string? description, DateTime startDate, DateTime? endDate, Guid createdByUserId, DateTime now)
       {
          Id = Guid.NewGuid();

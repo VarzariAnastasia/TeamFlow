@@ -21,6 +21,12 @@ namespace TeamFlow.Domain.Entities
       public DateTime? CompletedAt { get; private set; }
       public bool IsArchived { get; private set; } = false;
 
+      // Used by EF Core when loading.
+      private TaskItem()
+      {
+         Title = null!;
+      }
+
       public TaskItem(Guid projectId, string title, string? description, Guid createdByUserId, DateOnly? dueDate, DateTime now)
       {
          Id = Guid.NewGuid();

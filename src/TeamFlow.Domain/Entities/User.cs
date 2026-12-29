@@ -20,6 +20,14 @@ namespace TeamFlow.Domain.Entities
 
       public string FullName => $"{FirstName} {LastName}";
 
+      // Used by EF Core when loading.
+      private User()
+      {
+         FirstName = null!;
+         LastName = null!;
+         Email = null!;
+      }
+
       public User(string firstName, string lastName, string email, Enums.UserRole role, DateTime now)
       {
          Id = Guid.NewGuid();
