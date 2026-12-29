@@ -19,7 +19,11 @@ namespace TeamFlow.Application.UnitTests.Projects
 
       public ProjectServiceTests()
       {
-         _service = new ProjectService(_repository, new FixedClock(Now));
+         _service = new ProjectService(
+            _repository,
+            new InMemoryUserRepository(),
+            new InMemoryTaskRepository(),
+            new FixedClock(Now));
       }
 
       [Theory]

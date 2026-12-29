@@ -1,5 +1,6 @@
 using TeamFlow.Application.Abstractions;
 using TeamFlow.Application.Authorization;
+using TeamFlow.Application.Exceptions;
 using TeamFlow.Domain.Entities;
 
 namespace TeamFlow.Application.Projects
@@ -7,11 +8,15 @@ namespace TeamFlow.Application.Projects
    public sealed class ProjectService
    {
       private readonly IProjectRepository _projects;
+      private readonly IUserRepository _users;
+      private readonly ITaskRepository _tasks;
       private readonly TimeProvider _clock;
 
-      public ProjectService(IProjectRepository projects, TimeProvider clock)
+      public ProjectService(IProjectRepository projects, IUserRepository users, ITaskRepository tasks, TimeProvider clock)
       {
          _projects = projects;
+         _users = users;
+         _tasks = tasks;
          _clock = clock;
       }
 
@@ -44,6 +49,29 @@ namespace TeamFlow.Application.Projects
          var project = await GetManageableAsync(actor, projectId, cancellationToken);
 
          project.Archive(UtcNow());
+         await _projects.SaveChangesAsync(cancellationToken);
+      }
+
+      public async Task AddMemberAsync(Actor actor, Guid projectId, Guid userId, CancellationToken cancellationToken = default)
+      {
+         var project = await GetManageableAsync(actor, projectId, cancellationToken);
+         var user = await _users.GetByIdAsync(userId, cancellationToken)
+            ?? throw new NotFoundException($"User '{userId}' was not found.");
+
+         project.AddMember(user, UtcNow());
+         await _projects.SaveChangesAsync(cancellationToken);
+      }
+
+      public async Task RemoveMemberAsync(Actor actor, Guid projectId, Guid userId, CancellationToken cancellationToken = default)
+      {
+         var project = await GetManageableAsync(actor, projectId, cancellationToken);
+         if (!project.IsMember(userId))
+         {
+            throw new NotFoundException($"User '{userId}' is not a member of this project.");
+         }
+
+         var openTaskCount = await _tasks.CountOpenTasksAsync(projectId, userId, cancellationToken);
+         project.RemoveMember(userId, openTaskCount, UtcNow());
          await _projects.SaveChangesAsync(cancellationToken);
       }
 
