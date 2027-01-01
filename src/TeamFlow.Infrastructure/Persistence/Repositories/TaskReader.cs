@@ -35,7 +35,8 @@ namespace TeamFlow.Infrastructure.Persistence.Repositories
                   .FirstOrDefault(),
                task.Status,
                task.Priority,
-               task.DueDate))
+               task.DueDate,
+               task.UpdatedAt))
             .ToListAsync(cancellationToken);
 
          return new TaskSearchPage(items, totalCount);
@@ -43,7 +44,7 @@ namespace TeamFlow.Infrastructure.Persistence.Repositories
 
       public async Task<TaskDetails?> GetDetailsAsync(Guid taskId, Guid? visibleToUserId, CancellationToken cancellationToken = default)
       {
-         var found = await VisibleTasks(visibleToUserId)
+         var found = await _db.VisibleTasks(visibleToUserId)
             .Where(task => task.Id == taskId)
             .Select(task => new
             {
@@ -104,7 +105,7 @@ namespace TeamFlow.Infrastructure.Persistence.Repositories
       private IQueryable<TaskItem> Filter(TaskSearchCriteria criteria)
       {
          var statuses = criteria.Statuses.ToList();
-         var query = VisibleTasks(criteria.VisibleToUserId)
+         var query = _db.VisibleTasks(criteria.VisibleToUserId)
             .Where(task => !task.IsArchived && statuses.Contains(task.Status));
 
          if (criteria.ProjectId is Guid projectId)
@@ -166,15 +167,6 @@ namespace TeamFlow.Infrastructure.Persistence.Repositories
 
          IOrderedQueryable<TaskItem> By<TKey>(Expression<Func<TaskItem, TKey>> key)
             => descending ? query.OrderByDescending(key) : query.OrderBy(key);
-      }
-
-      private IQueryable<TaskItem> VisibleTasks(Guid? userId)
-      {
-         var tasks = _db.Tasks.AsNoTracking();
-         return userId is null
-            ? tasks
-            : tasks.Where(task => _db.Set<ProjectMember>()
-               .Any(member => member.ProjectId == task.ProjectId && member.UserId == userId));
       }
    }
 }

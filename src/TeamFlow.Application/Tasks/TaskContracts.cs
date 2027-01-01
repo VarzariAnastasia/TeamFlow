@@ -68,7 +68,8 @@ namespace TeamFlow.Application.Tasks
       TaskItemStatus Status,
       TaskPriority Priority,
       DateOnly? DueDate,
-      bool IsOverdue);
+      bool IsOverdue,
+      DateTime UpdatedAt);
 
    /// <param name="CanEdit">Whether the signed-in user can edit this comment now (AC-4.2.2).</param>
    /// <param name="CanDelete">Whether the signed-in user can delete this comment now (AC-4.2.2).</param>

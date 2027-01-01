@@ -41,7 +41,8 @@ namespace TeamFlow.Application.Abstractions
       string? AssigneeName,
       TaskItemStatus Status,
       TaskPriority Priority,
-      DateOnly? DueDate);
+      DateOnly? DueDate,
+      DateTime UpdatedAt);
 
    public sealed record TaskSearchPage(IReadOnlyList<TaskSummary> Items, int TotalCount);
 

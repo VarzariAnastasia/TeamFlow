@@ -17,7 +17,7 @@ namespace TeamFlow.Infrastructure.Persistence.Repositories
       public async Task<ProjectSearchPage> SearchAsync(ProjectSearchCriteria criteria, CancellationToken cancellationToken = default)
       {
          var statuses = criteria.Statuses.ToList();
-         var query = VisibleProjects(criteria.VisibleToUserId)
+         var query = _db.VisibleProjects(criteria.VisibleToUserId)
             .Where(project => statuses.Contains(project.Status));
 
          if (criteria.Search is string search)
@@ -47,7 +47,7 @@ namespace TeamFlow.Infrastructure.Persistence.Repositories
 
       public async Task<ProjectDetails?> GetDetailsAsync(Guid projectId, Guid? visibleToUserId, CancellationToken cancellationToken = default)
       {
-         var found = await VisibleProjects(visibleToUserId)
+         var found = await _db.VisibleProjects(visibleToUserId)
             .Where(project => project.Id == projectId)
             .Select(project => new
             {
@@ -89,14 +89,6 @@ namespace TeamFlow.Infrastructure.Persistence.Repositories
             found.CreatedByName,
             members,
             taskCounts);
-      }
-
-      private IQueryable<Project> VisibleProjects(Guid? userId)
-      {
-         var projects = _db.Projects.AsNoTracking();
-         return userId is null
-            ? projects
-            : projects.Where(project => project.Members.Any(member => member.UserId == userId));
       }
    }
 }

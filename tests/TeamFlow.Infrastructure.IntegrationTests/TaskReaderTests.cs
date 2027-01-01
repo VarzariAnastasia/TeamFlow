@@ -99,7 +99,7 @@ namespace TeamFlow.Infrastructure.IntegrationTests
 
          Assert.Equal(
             new TaskSummary(
-               task.Id, "A", _website.Id, "Website", _ana.Id, "Ana Popescu", TaskItemStatus.ToDo, TaskPriority.High, Today.AddDays(1)),
+               task.Id, "A", _website.Id, "Website", _ana.Id, "Ana Popescu", TaskItemStatus.ToDo, TaskPriority.High, Today.AddDays(1), Now),
             page.Items[0]);
          Assert.Null(page.Items[1].AssigneeName);
       }

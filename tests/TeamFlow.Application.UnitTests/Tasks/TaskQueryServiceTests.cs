@@ -17,7 +17,7 @@ namespace TeamFlow.Application.UnitTests.Tasks
       private static readonly Actor Admin = new(Guid.NewGuid(), UserRole.Administrator);
       private static readonly Actor Employee = new(Guid.NewGuid(), UserRole.Employee);
 
-      private readonly StubReader _reader = new();
+      private readonly StubTaskReader _reader = new();
       private readonly TaskQueryService _service;
 
       public TaskQueryServiceTests()
@@ -143,29 +143,6 @@ namespace TeamFlow.Application.UnitTests.Tasks
             TaskItemStatus.ToDo, TaskPriority.Medium, null, Now, Now, null, isArchived, isProjectArchived, comments);
 
       private static TaskSummary Summary(TaskItemStatus status, DateOnly? dueDate)
-         => new(Guid.NewGuid(), "Write tests", Guid.NewGuid(), "Website", null, null, status, TaskPriority.Medium, dueDate);
-
-      private sealed class StubReader : ITaskReader
-      {
-         public TaskSearchCriteria? Criteria { get; private set; }
-
-         public Guid? DetailsVisibleToUserId { get; private set; }
-
-         public IReadOnlyList<TaskSummary> Items { get; set; } = [];
-
-         public TaskDetails? Details { get; set; }
-
-         public Task<TaskSearchPage> SearchAsync(TaskSearchCriteria criteria, CancellationToken cancellationToken = default)
-         {
-            Criteria = criteria;
-            return Task.FromResult(new TaskSearchPage(Items, Items.Count));
-         }
-
-         public Task<TaskDetails?> GetDetailsAsync(Guid taskId, Guid? visibleToUserId, CancellationToken cancellationToken = default)
-         {
-            DetailsVisibleToUserId = visibleToUserId;
-            return Task.FromResult(Details);
-         }
-      }
+         => new(Guid.NewGuid(), "Write tests", Guid.NewGuid(), "Website", null, null, status, TaskPriority.Medium, dueDate, Now);
    }
 }

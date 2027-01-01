@@ -123,7 +123,8 @@ namespace TeamFlow.Application.Tasks
                   task.Status,
                   task.Priority,
                   task.DueDate,
-                  TaskItem.IsOverdue(task.Status, task.DueDate, today)))
+                  TaskItem.IsOverdue(task.Status, task.DueDate, today),
+                  task.UpdatedAt))
                .ToList(),
             page.TotalCount,
             query.Page,

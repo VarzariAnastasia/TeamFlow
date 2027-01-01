@@ -4,6 +4,7 @@ using TeamFlow.Api.Auth;
 using TeamFlow.Api.Errors;
 using TeamFlow.Application.Auth;
 using TeamFlow.Application.Comments;
+using TeamFlow.Application.Dashboard;
 using TeamFlow.Application.Projects;
 using TeamFlow.Application.Tasks;
 using TeamFlow.Application.Users;
@@ -24,6 +25,7 @@ builder.Services.AddScoped<ProjectQueryService>();
 builder.Services.AddScoped<TaskService>();
 builder.Services.AddScoped<TaskQueryService>();
 builder.Services.AddScoped<CommentService>();
+builder.Services.AddScoped<DashboardService>();
 
 builder.Services.AddJwtAuthentication(JwtSettings.From(builder.Configuration));
 
