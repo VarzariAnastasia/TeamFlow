@@ -43,6 +43,7 @@ builder.Services.AddCors(cors => cors.AddDefaultPolicy(policy =>
 }));
 
 builder.Services.AddApiErrors();
+builder.Services.AddOpenApi();
 builder.Services
    .AddControllers()
    .ConfigureApiBehaviorOptions(api => api.InvalidModelStateResponseFactory = InvalidRequest.ToResponse)
@@ -52,6 +53,13 @@ builder.Services
       json.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(namingPolicy: null, allowIntegerValues: false));
       json.AllowInputFormatterExceptionMessages = false;
    });
+
+// The OpenAPI description reads these options. Numbers must be numbers, so the generated types say so too.
+builder.Services.ConfigureHttpJsonOptions(json =>
+{
+   json.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
+   json.SerializerOptions.Converters.Add(new JsonStringEnumConverter(namingPolicy: null, allowIntegerValues: false));
+});
 
 var app = builder.Build();
 
@@ -67,6 +75,11 @@ app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+if (app.Environment.IsDevelopment())
+{
+   // Used to generate the TypeScript types of the web app. Not published outside development (AC-API-1).
+   app.MapOpenApi().AllowAnonymous();
+}
 
 if (app.Environment.IsDevelopment() && app.Configuration["Seed:Password"] is { Length: > 0 } seedPassword)
 {

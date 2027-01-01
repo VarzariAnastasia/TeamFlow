@@ -41,6 +41,14 @@ namespace TeamFlow.Api.IntegrationTests
       }
 
       [Fact]
+      public async Task OpenApiDescription_IsNotPublishedOutsideDevelopment()   // AC-API-1
+      {
+         var client = await SignInAs(UserRole.Administrator);
+
+         await ReadProblem(await client.GetAsync("/openapi/v1.json"), HttpStatusCode.NotFound);
+      }
+
+      [Fact]
       public async Task MalformedJson_Is400WithoutInternalTypeNames()
       {
          var response = await Anonymous.PostAsync(
