@@ -1,11 +1,10 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { delay, http, HttpResponse } from 'msw'
 import { beforeEach, expect, test, vi } from 'vitest'
-import type { Paged, ProjectDetails, ProjectListItem, TaskListItem, User, UserRole } from '../../api/types'
-import { startSession } from '../../auth/session'
+import type { ProjectDetails, ProjectListItem, TaskListItem, User } from '../../api/types'
 import { formatDate } from '../../dates'
-import { renderApp } from '../../test/renderApp'
-import { API, loginResult, paula, problem, server } from '../../test/server'
+import { openAs } from '../../test/renderApp'
+import { API, paged, paula, problem, server } from '../../test/server'
 
 const PROJECT = `${API}/api/projects/p1`
 
@@ -49,7 +48,6 @@ const task: TaskListItem = {
   isOverdue: true,
   updatedAt: '2026-12-20T10:00:00Z',
 }
-const paged = <T,>(items: T[], totalCount = items.length): Paged<T> => ({ items, totalCount, page: 1, pageSize: 20 })
 
 /** What the API has now. Tests change it, and the handlers below answer with it. */
 let projects: ProjectListItem[]
@@ -76,19 +74,12 @@ beforeEach(() => {
   )
 })
 
-function openAs(role: UserRole, url: string) {
-  const profile = { ...paula, role }
-  server.use(http.get(`${API}/api/auth/me`, () => HttpResponse.json(profile)))
-  startSession(loginResult(profile))
-  return renderApp(url)
-}
-
 const projectTitle = (name = 'Website') => screen.findByRole('heading', { name, level: 1 })
 const lastOf = (queries: URLSearchParams[]) => Object.fromEntries(queries.at(-1)!)
 
 test('the list shows a row per project', async () => {
   // AC-2.5.3
-  openAs('Employee', '/projects')
+  openAs({ role: 'Employee' }, '/projects')
 
   const rows = within(await screen.findByRole('table', { name: 'Projects' })).getAllByRole('row')
 
@@ -106,7 +97,7 @@ test('the list shows that it is loading, and that it is empty', async () => {
       return HttpResponse.json(paged([]))
     }),
   )
-  openAs('Employee', '/projects')
+  openAs({ role: 'Employee' }, '/projects')
 
   expect(await screen.findByRole('status', { name: 'Loading' })).toBeVisible()
   expect(await screen.findByText('No projects found.')).toBeVisible()
@@ -115,7 +106,7 @@ test('the list shows that it is loading, and that it is empty', async () => {
 test('a failed list shows the error and can be tried again', async () => {
   // AC-UI-2
   server.use(http.get(`${API}/api/projects`, () => problem(500, 'An unexpected error occurred'), { once: true }))
-  const { user } = openAs('Employee', '/projects')
+  const { user } = openAs({ role: 'Employee' }, '/projects')
 
   expect(await screen.findByRole('alert')).toHaveTextContent('An unexpected error occurred')
   await user.click(screen.getByRole('button', { name: 'Try again' }))
@@ -125,21 +116,21 @@ test('a failed list shows the error and can be tried again', async () => {
 
 test('filters and page come from the URL', async () => {
   // AC-UI-6
-  openAs('Employee', '/projects?search=web&status=Archived&page=2')
+  openAs({ role: 'Employee' }, '/projects?search=web&status=Archived&page=2')
   await screen.findByRole('table')
   expect(lastOf(projectQueries)).toEqual({ Search: 'web', Status: 'Archived', Page: '2' })
   expect(screen.getByLabelText('Search by name')).toHaveValue('web')
 })
 
 test('unknown filter values in the URL are ignored', async () => {
-  openAs('Employee', '/projects?status=Nonsense&page=-3')
+  openAs({ role: 'Employee' }, '/projects?status=Nonsense&page=-3')
   await screen.findByRole('table')
   expect(lastOf(projectQueries)).toEqual({ Page: '1' })
 })
 
 test('changing a filter updates the URL and starts at the first page', async () => {
   // AC-2.5.2, AC-UI-6
-  const { router, user } = openAs('Employee', '/projects?page=2')
+  const { router, user } = openAs({ role: 'Employee' }, '/projects?page=2')
 
   await user.type(await screen.findByLabelText('Search by name'), 'mob')
   await waitFor(() => expect(router.state.location.search).toBe('?search=mob'))
@@ -153,7 +144,7 @@ test('changing a filter updates the URL and starts at the first page', async () 
 test('another page can be chosen', async () => {
   // AC-2.5.4
   server.use(http.get(`${API}/api/projects`, () => HttpResponse.json(paged(projects, 45))))
-  const { router, user } = openAs('Employee', '/projects')
+  const { router, user } = openAs({ role: 'Employee' }, '/projects')
 
   await user.click(await screen.findByRole('button', { name: '3' }))
 
@@ -163,7 +154,7 @@ test('another page can be chosen', async () => {
 test('an employee does not see the buttons that change projects', async () => {
   // AC-UI-5, §4
   project = { ...website, status: 'Completed' }
-  const { user } = openAs('Employee', '/projects')
+  const { user } = openAs({ role: 'Employee' }, '/projects')
   await user.click(await screen.findByRole('link', { name: 'Website' }))
   await projectTitle()
 
@@ -182,7 +173,7 @@ test('creating a project opens it, and the list includes it without a reload', a
       return HttpResponse.json({ id: 'p1' }, { status: 201 })
     }),
   )
-  const { router, user } = openAs('ProjectManager', '/projects')
+  const { router, user } = openAs({ role: 'ProjectManager' }, '/projects')
   await screen.findByRole('table')
 
   await user.click(screen.getByRole('button', { name: 'New project' }))
@@ -206,7 +197,7 @@ test('an invalid project is not sent', async () => {
   // AC-UI-4, AC-2.1.2, AC-2.1.3
   const sent = vi.fn()
   server.use(http.post(`${API}/api/projects`, sent))
-  const { user } = openAs('ProjectManager', '/projects')
+  const { user } = openAs({ role: 'ProjectManager' }, '/projects')
 
   await user.click(await screen.findByRole('button', { name: 'New project' }))
   await user.click(await screen.findByRole('button', { name: 'Create project' }))
@@ -224,7 +215,7 @@ test('an invalid project is not sent', async () => {
 test('validation errors of the API appear next to their field', async () => {
   // AC-UI-2
   server.use(http.put(PROJECT, () => problem(400, 'One or more fields are invalid', undefined, { name: ['Name is taken.'] })))
-  const { user } = openAs('ProjectManager', '/projects/p1')
+  const { user } = openAs({ role: 'ProjectManager' }, '/projects/p1')
 
   await user.click(await screen.findByRole('button', { name: 'Edit' }))
   await user.click(await screen.findByRole('button', { name: 'Save' }))
@@ -236,7 +227,7 @@ test('validation errors of the API appear next to their field', async () => {
 
 test('the details show dates, progress, members and tasks', async () => {
   // AC-2.6.1, AC-3.6.5
-  openAs('Employee', '/projects/p1')
+  openAs({ role: 'Employee' }, '/projects/p1')
   await projectTitle()
 
   const details = within(screen.getByRole('region', { name: 'Details' }))
@@ -255,13 +246,13 @@ test('the details show dates, progress, members and tasks', async () => {
 test('a project that is missing or not visible is explained', async () => {
   // AC-2.6.2
   server.use(http.get(PROJECT, () => problem(404, 'Not found', "Project 'p1' was not found.")))
-  openAs('Employee', '/projects/p1')
+  openAs({ role: 'Employee' }, '/projects/p1')
   expect(await screen.findByRole('alert')).toHaveTextContent('This project does not exist, or you are not a member of it.')
 })
 
 test('tasks are filtered and sorted through the URL', async () => {
   // AC-3.6.1, AC-3.6.2, AC-UI-6
-  const { router, user } = openAs('Employee', `/projects/p1?status=ToDo&priority=High&assignee=${alice.userId}&overdue=true`)
+  const { router, user } = openAs({ role: 'Employee' }, `/projects/p1?status=ToDo&priority=High&assignee=${alice.userId}&overdue=true`)
   await screen.findByRole('table', { name: 'Tasks' })
   const filters = { ProjectId: 'p1', Status: 'ToDo', Priority: 'High', AssignedToUserId: alice.userId, IsOverdue: 'true' }
   expect(lastOf(taskQueries)).toEqual({ ...filters, SortBy: 'dueDate', SortDirection: 'asc', Page: '1' })
@@ -285,7 +276,7 @@ test('editing a project saves it and shows the new details', async () => {
       return new HttpResponse(null, { status: 204 })
     }),
   )
-  const { user } = openAs('ProjectManager', '/projects/p1')
+  const { user } = openAs({ role: 'ProjectManager' }, '/projects/p1')
 
   await user.click(await screen.findByRole('button', { name: 'Edit' }))
   const name = await screen.findByLabelText(/Name/)
@@ -317,7 +308,7 @@ test('only a completed project can be archived, and then it is read-only', async
       return new HttpResponse(null, { status: 204 })
     }),
   )
-  const { user } = openAs('ProjectManager', '/projects/p1')
+  const { user } = openAs({ role: 'ProjectManager' }, '/projects/p1')
 
   await user.click(await screen.findByRole('button', { name: 'Archive' }))
   await user.click(await screen.findByRole('button', { name: 'Archive project' }))
@@ -329,7 +320,7 @@ test('only a completed project can be archived, and then it is read-only', async
 
 test('an active project has no archive button', async () => {
   // BR-P6
-  openAs('Administrator', '/projects/p1')
+  openAs({ role: 'Administrator' }, '/projects/p1')
   await screen.findByRole('button', { name: 'Edit' })
   expect(screen.queryByRole('button', { name: 'Archive' })).not.toBeInTheDocument()
 })
@@ -357,7 +348,7 @@ test('people who are not members yet can be added', async () => {
       return new HttpResponse(null, { status: 204 })
     }),
   )
-  const { user } = openAs('ProjectManager', '/projects/p1')
+  const { user } = openAs({ role: 'ProjectManager' }, '/projects/p1')
 
   await user.click(await screen.findByRole('button', { name: 'Add members' }))
   const addBob = await screen.findByRole('button', { name: 'Add Bob Ionescu' })
@@ -379,7 +370,7 @@ test('a refused removal shows the reason of the API, and a successful one update
       return new HttpResponse(null, { status: 204 })
     }),
   )
-  const { user } = openAs('ProjectManager', '/projects/p1')
+  const { user } = openAs({ role: 'ProjectManager' }, '/projects/p1')
 
   await user.click(await screen.findByRole('button', { name: 'Remove Alice Ionescu' }))
   await user.click(await screen.findByRole('button', { name: 'Remove member' }))

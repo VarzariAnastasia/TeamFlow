@@ -1,6 +1,7 @@
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { api } from '../../api/client'
 import type { ProjectDetails, ProjectStatus, UserRole } from '../../api/types'
+import { useRefreshAfter } from '../../api/useRefreshAfter'
 
 export function useProjects(search: string, status: ProjectStatus | undefined, page: number) {
   const query = { Search: search || undefined, Status: status, Page: page }
@@ -24,15 +25,8 @@ export interface ProjectInput {
   endDate: string | null
 }
 
-/** Every change of a project. Afterwards, whatever shows projects or their tasks is loaded again (AC-UI-3). */
 export function useProjectActions() {
-  const queryClient = useQueryClient()
-
-  const refreshAfter = async <T>(request: Promise<T>) => {
-    const result = await request
-    await Promise.all(['projects', 'tasks', 'dashboard'].map((key) => queryClient.invalidateQueries({ queryKey: [key] })))
-    return result
-  }
+  const refreshAfter = useRefreshAfter()
   const path = (id: string) => ({ params: { path: { id } } })
 
   return {

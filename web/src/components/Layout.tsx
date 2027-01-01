@@ -39,6 +39,7 @@ export function Layout() {
       </AppShell.Header>
       <AppShell.Navbar p="xs">
         <NavLink component={RouterNavLink} to="/" end label="Dashboard" onClick={menu.close} />
+        <NavLink component={RouterNavLink} to="/my-tasks" label="My tasks" onClick={menu.close} />
         <NavLink component={RouterNavLink} to="/projects" label="Projects" onClick={menu.close} />
       </AppShell.Navbar>
       <AppShell.Main>

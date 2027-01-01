@@ -6,6 +6,8 @@ import { NotFoundPage } from './components/NotFoundPage'
 import { DashboardPage } from './features/dashboard/DashboardPage'
 import { ProjectPage } from './features/projects/ProjectPage'
 import { ProjectsPage } from './features/projects/ProjectsPage'
+import { MyTasksPage } from './features/tasks/MyTasksPage'
+import { TaskPage } from './features/tasks/TaskPage'
 
 export const routes: RouteObject[] = [
   { path: '/login', element: <LoginPage /> },
@@ -16,6 +18,8 @@ export const routes: RouteObject[] = [
         element: <Layout />,
         children: [
           { index: true, element: <DashboardPage /> },
+          { path: 'my-tasks', element: <MyTasksPage /> },
+          { path: 'tasks/:id', element: <TaskPage /> },
           { path: 'projects', element: <ProjectsPage /> },
           { path: 'projects/:id', element: <ProjectPage /> },
           { path: '*', element: <NotFoundPage /> },

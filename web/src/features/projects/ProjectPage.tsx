@@ -1,14 +1,13 @@
 import { Alert, Anchor, Button, Grid, Group, Paper, Stack, Text, Title } from '@mantine/core'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { ApiError } from '../../api/ApiError'
 import type { ProjectDetails } from '../../api/types'
 import { useProfile } from '../../auth/useProfile'
 import { ProjectStatusBadge } from '../../components/badges'
 import { CompletionBar } from '../../components/CompletionBar'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
-import { ErrorMessage } from '../../components/ErrorMessage'
 import { LoadingSpinner } from '../../components/LoadingSpinner'
+import { QueryError } from '../../components/QueryError'
 import { formatDate } from '../../dates'
 import { taskStatusLabels } from '../../labels'
 import { canManageProject, useProject, useProjectActions } from './projectApi'
@@ -27,12 +26,7 @@ export function ProjectPage() {
         ← All projects
       </Anchor>
       {project.isPending && <LoadingSpinner />}
-      {project.isError &&
-        (project.error instanceof ApiError && project.error.status === 404 ? (
-          <ErrorMessage message="This project does not exist, or you are not a member of it." />
-        ) : (
-          <ErrorMessage message={project.error.message} onRetry={() => void project.refetch()} />
-        ))}
+      <QueryError query={project} notFoundMessage="This project does not exist, or you are not a member of it." />
       {/* The key starts every project with a fresh page. */}
       {project.isSuccess && <ProjectView key={id} project={project.data} />}
     </Stack>
@@ -75,7 +69,7 @@ function ProjectView({ project }: { project: ProjectDetails }) {
           <ProjectMembers project={project} canManage={canManage} />
         </Grid.Col>
       </Grid>
-      <ProjectTasks project={project} />
+      <ProjectTasks project={project} canManage={canManage} />
       {dialog === 'edit' && (
         <ProjectFormDialog project={project} onSave={(input) => update(project.id, input)} onClose={close} />
       )}

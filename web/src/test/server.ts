@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
-import type { LoginResult, Profile } from '../api/types'
+import type { LoginResult, Paged, Profile } from '../api/types'
 
 export const API = 'http://api.test'
 
@@ -20,6 +20,8 @@ export const loginResult = (profile = paula): LoginResult => ({
 /** An error in the format of the API. */
 export const problem = (status: number, title: string, detail?: string, errors?: Record<string, string[]>) =>
   HttpResponse.json({ status, title, detail, errors }, { status })
+
+export const paged = <T>(items: T[], totalCount = items.length): Paged<T> => ({ items, totalCount, page: 1, pageSize: 20 })
 
 /** The API as it answers when nothing goes wrong. Tests replace single handlers with server.use(...). */
 export const server = setupServer(

@@ -20,3 +20,5 @@ export interface Paged<T> {
   page: number
   pageSize: number
 }
+export type TaskDetails = Schemas['TaskDetailsDto']
+export type TaskComment = Schemas['TaskCommentDto']
