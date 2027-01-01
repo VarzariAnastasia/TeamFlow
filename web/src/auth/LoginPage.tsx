@@ -1,10 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Alert, Button, Center, Paper, PasswordInput, Stack, TextInput, Title } from '@mantine/core'
+import { Button, Center, Paper, PasswordInput, Stack, TextInput, Title } from '@mantine/core'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { Navigate, useLocation, type Location } from 'react-router'
 import { z } from 'zod'
 import { api } from '../api/client'
+import { ErrorMessage } from '../components/ErrorMessage'
 import { startSession, useSession } from './session'
 
 const schema = z.object({
@@ -45,11 +46,7 @@ export function LoginPage() {
             <Title order={1} size="h2">
               Sign in to TeamFlow
             </Title>
-            {login.isError && (
-              <Alert color="red" role="alert">
-                {login.error.message}
-              </Alert>
-            )}
+            {login.isError && <ErrorMessage message={login.error.message} />}
             <TextInput
               label="Email"
               type="email"

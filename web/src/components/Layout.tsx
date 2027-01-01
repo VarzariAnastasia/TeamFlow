@@ -1,15 +1,9 @@
 import { AppShell, Burger, Button, Group, NavLink, Text } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { NavLink as RouterNavLink, Outlet } from 'react-router'
-import type { UserRole } from '../api/types'
 import { signOut } from '../auth/session'
 import { useProfile } from '../auth/useProfile'
-
-const roleNames: Record<UserRole, string> = {
-  Administrator: 'Administrator',
-  ProjectManager: 'Project manager',
-  Employee: 'Employee',
-}
+import { roleLabels } from '../labels'
 
 /** Header and navigation around every page except sign-in. */
 export function Layout() {
@@ -33,7 +27,7 @@ export function Layout() {
               <div>
                 <Text size="sm">{profile.name}</Text>
                 <Text size="xs" c="dimmed">
-                  {roleNames[profile.role]}
+                  {roleLabels[profile.role]}
                 </Text>
               </div>
             )}
@@ -45,6 +39,7 @@ export function Layout() {
       </AppShell.Header>
       <AppShell.Navbar p="xs">
         <NavLink component={RouterNavLink} to="/" end label="Dashboard" onClick={menu.close} />
+        <NavLink component={RouterNavLink} to="/projects" label="Projects" onClick={menu.close} />
       </AppShell.Navbar>
       <AppShell.Main>
         <Outlet />
